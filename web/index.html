@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CarePulse — Senior Health &amp; Pill Companion</title>
+    <meta
+      name="description"
+      content="Senior-friendly monthly pill timetable, voice & chime alerts, low-stock refill notices, SOS GPS safety, doctor notes, lab uploads, and end-to-end encrypted family caregiver sync."
+    />
+    <meta name="theme-color" content="#0F5FA8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body data-tab="SCHEDULE" data-scale="1">
+    <div id="sr-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- AUTH / ONBOARDING VIEW -->
+    <main id="auth-screen" class="auth-shell" hidden>
+      <section class="auth-card" aria-labelledby="auth-heading">
+        <div class="auth-brand">
+          <img src="/favicon.svg" alt="CarePulse clinical shield logo" class="brand-logo-lg" />
+          <div>
+            <span class="pill-badge badge-clinical">End-to-End Encrypted</span>
+            <h1 id="auth-heading">CarePulse</h1>
+            <p class="muted-text">Calm, clear daily medication &amp; family care</p>
+          </div>
+        </div>
+
+        <div class="trial-spotlight">
+          <div class="trial-spotlight-header">
+            <span class="pill-badge badge-emerald">Founders Offer</span>
+            <strong>3 Months Free · First 10,000 Users</strong>
+          </div>
+          <p>
+            No card charges and no bank information required. After trial: ₹500/month or
+            ₹5,000/year with 24/7 priority support.
+          </p>
+        </div>
+
+        <ul class="feature-checklist" aria-label="Included senior care features">
+          <li>Large, clear monthly pill schedule with chime &amp; browser alerts</li>
+          <li>Automatic remaining pill tracker &amp; gentle Low Stock refill alerts</li>
+          <li>One-tap SOS emergency alert with live GPS coordinates</li>
+          <li>Family Caregiver view &amp; encrypted multi-device cloud backup</li>
+        </ul>
+
+        <div id="auth-error-box" class="alert-banner alert-danger" role="alert" hidden></div>
+
+        <div class="auth-actions">
+          <button id="btn-google-signin" type="button" class="btn btn-primary btn-xl">
+            <span aria-hidden="true">G</span>
+            <span>Sign in with Google &amp; Cloud Sync</span>
+          </button>
+          <button id="btn-offline-demo" type="button" class="btn btn-secondary btn-lg">
+            Try Offline Preview (This Browser Only)
+          </button>
+        </div>
+
+        <div class="font-preview-row" role="group" aria-label="Adjust text size">
+          <span>Text Size:</span>
+          <button type="button" class="chip-btn" data-scale-btn="0">Standard</button>
+          <button type="button" class="chip-btn is-active" data-scale-btn="1">Large</button>
+          <button type="button" class="chip-btn" data-scale-btn="2">Extra Large</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- VAULT UNLOCK / PIN GATE VIEW -->
+    <main id="vault-screen" class="auth-shell" hidden>
+      <section class="auth-card" aria-labelledby="vault-heading">
+        <div class="auth-brand">
+          <img src="/favicon.svg" alt="CarePulse logo" class="brand-logo-lg" />
+          <div>
+            <span class="pill-badge badge-clinical">Zero-Knowledge Vault</span>
+            <h1 id="vault-heading">Unlock Your Encrypted Care Vault</h1>
+            <p id="vault-subtitle" class="muted-text">
+              Your medical records stay encrypted before leaving your device.
+            </p>
+          </div>
+        </div>
+
+        <div id="vault-error-box" class="alert-banner alert-danger" role="alert" hidden></div>
+
+        <!-- First-time vault setup -->
+        <form id="vault-setup-form" class="stack-md" hidden>
+          <label class="field-group">
+            <span>Create a 6-Digit Sync PIN (for multi-device sign-in)</span>
+            <input
+              id="setup-pin-input"
+              type="password"
+              inputmode="numeric"
+              pattern="[0-9]{6}"
+              maxlength="6"
+              placeholder="e.g. 246810"
+              required
+            />
+          </label>
+          <label class="field-group">
+            <span>Confirm 6-Digit Sync PIN</span>
+            <input
+              id="setup-pin-confirm"
+              type="password"
+              inputmode="numeric"
+              pattern="[0-9]{6}"
+              maxlength="6"
+              placeholder="Repeat 6-digit PIN"
+              required
+            />
+          </label>
+          <button type="submit" class="btn btn-primary btn-xl">
+            Create Encrypted Vault &amp; Claim Trial
+          </button>
+        </form>
+
+        <!-- Existing vault unlock -->
+        <form id="vault-unlock-form" class="stack-md" hidden>
+          <label class="field-group">
+            <span>Enter your 6-Digit Sync PIN or Recovery Code (CP-XXXX-XXXX)</span>
+            <input
+              id="unlock-secret-input"
+              type="password"
+              autocomplete="off"
+              placeholder="6-digit PIN or CP-XXXX-XXXX"
+              required
+            />
+          </label>
+          <button type="submit" class="btn btn-primary btn-xl">Unlock My Records</button>
+        </form>
+
+        <button id="btn-vault-signout" type="button" class="btn btn-ghost">
+          Switch Google Account
+        </button>
+      </section>
+    </main>
+
+    <!-- MAIN APPLICATION SHELL -->
+    <div id="app-shell" class="app-layout" hidden>
+      <!-- Desktop Navigation Rail -->
+      <aside class="nav-rail" aria-label="Main Sections">
+        <div class="rail-brand">
+          <img src="/favicon.svg" alt="CarePulse logo" class="brand-logo" />
+          <div>
+            <div class="brand-title">CarePulse</div>
+            <div id="rail-user-label" class="brand-sub">Senior Health</div>
+          </div>
+        </div>
+
+        <nav class="rail-nav" id="rail-nav">
+          <button type="button" class="nav-item is-active" data-tab-btn="SCHEDULE">
+            <span class="nav-icon" aria-hidden="true">💊</span>
+            <span>Schedule</span>
+          </button>
+          <button type="button" class="nav-item" data-tab-btn="HISTORY">
+            <span class="nav-icon" aria-hidden="true">📅</span>
+            <span>History</span>
+          </button>
+          <button type="button" class="nav-item" data-tab-btn="DOCTOR_NOTES">
+            <span class="nav-icon" aria-hidden="true">🩺</span>
+            <span>Doctor Notes</span>
+          </button>
+          <button type="button" class="nav-item" data-tab-btn="SOS">
+            <span class="nav-icon" aria-hidden="true">🆘</span>
+            <span>SOS Safety</span>
+          </button>
+          <button type="button" class="nav-item" data-tab-btn="REPORTS">
+            <span class="nav-icon" aria-hidden="true">📋</span>
+            <span>Labs &amp; Visits</span>
+          </button>
+          <button type="button" class="nav-item" data-tab-btn="WOMENS_CARE">
+            <span class="nav-icon" aria-hidden="true">🌸</span>
+            <span>Women's Care</span>
+          </button>
+        </nav>
+
+        <div class="rail-footer">
+          <button id="btn-open-caregiver-rail" type="button" class="btn btn-secondary btn-block">
+            👪 Family Caregiver
+          </button>
+          <button id="btn-open-settings-rail" type="button" class="btn btn-outline btn-block">
+            ⚙️ Plan &amp; Settings
+          </button>
+        </div>
+      </aside>
+
+      <!-- Workspace Area -->
+      <div class="main-column">
+        <header class="top-bar">
+          <div class="top-bar-left">
+            <div class="mobile-brand">
+              <img src="/favicon.svg" alt="CarePulse" class="brand-logo-sm" />
+              <span class="brand-title">CarePulse</span>
+            </div>
+            <h2 id="active-tab-title" class="page-title">Pill Schedule</h2>
+          </div>
+
+          <div class="top-bar-actions">
+            <button
+              id="sync-pill-btn"
+              type="button"
+              class="sync-pill sync-idle"
+              title="Tap to verify cloud backup"
+            >
+              <span id="sync-pill-icon" aria-hidden="true">☁️</span>
+              <span id="sync-pill-text">Synced</span>
+            </button>
+
+            <button
+              id="btn-font-cycle"
+              type="button"
+              class="btn btn-outline btn-compact"
+              aria-label="Cycle text size"
+            >
+              Aa <span id="font-cycle-label">Large</span>
+            </button>
+
+            <button
+              id="btn-open-caregiver-top"
+              type="button"
+              class="btn btn-outline btn-compact mobile-only"
+              aria-label="Open Family Caregiver"
+            >
+              👪
+            </button>
+
+            <button
+              id="btn-open-settings-top"
+              type="button"
+              class="btn btn-outline btn-compact mobile-only"
+              aria-label="Open Settings and Plan"
+            >
+              ⚙️
+            </button>
+          </div>
+        </header>
+
+        <!-- Visual Cloud Backup Checkmark Banner -->
+        <div id="sync-toast-banner" class="sync-toast" role="status" hidden>
+          <svg class="checkmark-svg" viewBox="0 0 28 28" aria-hidden="true">
+            <circle class="checkmark-circle" cx="14" cy="14" r="12" />
+            <path class="checkmark-check" d="M8.5 14.5l3.8 3.8 7.4-8.2" />
+          </svg>
+          <div>
+            <strong id="sync-toast-title">Cloud Backup Complete</strong>
+            <div id="sync-toast-sub" class="muted-text">
+              Your encrypted health data is safely backed up.
+            </div>
+          </div>
+        </div>
+
+        <!-- Gentle Ringing / Reminder Toast -->
+        <div id="alarm-banner" class="alarm-banner" role="alert" hidden>
+          <div>
+            <strong id="alarm-banner-title">Medication Time</strong>
+            <div id="alarm-banner-body"></div>
+          </div>
+          <button id="btn-dismiss-alarm" type="button" class="btn btn-primary btn-compact">
+            Got It
+          </button>
+        </div>
+
+        <!-- TAB CONTENT AREA -->
+        <main id="tab-content" class="content-container" tabindex="-1"></main>
+
+        <!-- Mobile Bottom Nav -->
+        <nav class="bottom-nav" id="bottom-nav" aria-label="Mobile Navigation">
+          <button type="button" class="bottom-nav-item is-active" data-tab-btn="SCHEDULE">
+            <span aria-hidden="true">💊</span>
+            <span>Schedule</span>
+          </button>
+          <button type="button" class="bottom-nav-item" data-tab-btn="HISTORY">
+            <span aria-hidden="true">📅</span>
+            <span>History</span>
+          </button>
+          <button type="button" class="bottom-nav-item" data-tab-btn="DOCTOR_NOTES">
+            <span aria-hidden="true">🩺</span>
+            <span>Notes</span>
+          </button>
+          <button type="button" class="bottom-nav-item" data-tab-btn="SOS">
+            <span aria-hidden="true">🆘</span>
+            <span>SOS</span>
+          </button>
+          <button type="button" class="bottom-nav-item" data-tab-btn="REPORTS">
+            <span aria-hidden="true">📋</span>
+            <span>Labs</span>
+          </button>
+          <button type="button" class="bottom-nav-item" data-tab-btn="WOMENS_CARE">
+            <span aria-hidden="true">🌸</span>
+            <span>Women</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+
+    <!-- MODAL CONTAINER -->
+    <div id="modal-backdrop" class="modal-backdrop" hidden>
+      <div
+        id="modal-dialog"
+        class="modal-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+      >
+        <div class="modal-header">
+          <h3 id="modal-title">Modal</h3>
+          <button id="btn-close-modal" type="button" class="btn btn-ghost btn-icon" aria-label="Close">
+            ✕
+          </button>
+        </div>
+        <div id="modal-body" class="modal-body"></div>
+      </div>
+    </div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

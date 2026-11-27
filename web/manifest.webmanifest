@@ -1,0 +1,17 @@
+{
+  "name": "CarePulse Senior Health & Pill Companion",
+  "short_name": "CarePulse",
+  "description": "Senior-friendly medication timetable, alarms, low-stock alerts, SOS GPS safety, doctor notes, and encrypted family caregiver sync.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F9FE",
+  "theme_color": "#0F5FA8",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
