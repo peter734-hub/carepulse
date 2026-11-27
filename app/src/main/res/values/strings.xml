@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">CarePulse</string>
+    <string name="app_tagline">Simple, encrypted daily care for you and your family</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="unlock_biometric">Unlock with Fingerprint or Face</string>
+    <string name="tab_schedule">Schedule</string>
+    <string name="tab_history">History</string>
+    <string name="tab_notes">Doctor Notes</string>
+    <string name="tab_sos">SOS</string>
+    <string name="tab_reports">Labs &amp; Visits</string>
+    <string name="tab_womens_care">Women\'s Care</string>
+    <string name="sos_button_label">SEND SOS ALERT</string>
+    <string name="sos_button_desc">Send an emergency SMS with your GPS location to all family contacts</string>
+    <string name="plan_monthly_title">Monthly Care Plan</string>
+    <string name="plan_monthly_price">₹500 / month</string>
+    <string name="plan_annual_title">Annual Care Plan + Priority Support</string>
+    <string name="plan_annual_price">₹5,000 / year</string>
+    <string name="e2ee_badge">End-to-End Encrypted Sync</string>
+</resources>

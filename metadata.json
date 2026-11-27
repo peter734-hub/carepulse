@@ -1,0 +1,6 @@
+{
+  "name": "CarePulse",
+  "description": "Senior-friendly medication timetable, alarm alerts, doctor notes, lab reports, SOS GPS alerts, menstrual wellness tracker, and end-to-end encrypted multi-device sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

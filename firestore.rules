@@ -1,0 +1,239 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isVerifiedCaregiver(email) {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email is string &&
+             request.auth.token.email == email;
+    }
+
+    function isValidVaultConfig(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.wrappedKey is string && data.wrappedKey.size() <= 1024 &&
+             data.salt is string && data.salt.size() <= 128 &&
+             data.hasCustomPin is bool &&
+             data.planType in ['TRIAL_3M', 'MONTHLY_500', 'ANNUAL_5000'] &&
+             data.trialStartMillis is int && data.trialStartMillis >= 0 &&
+             data.trialEndMillis is int && data.trialEndMillis >= data.trialStartMillis &&
+             data.founderSlotNumber is int && data.founderSlotNumber >= 0 && data.founderSlotNumber <= 10000 &&
+             data.fontScaleLevel is int && data.fontScaleLevel >= 0 && data.fontScaleLevel <= 2 &&
+             data.biometricEnabled is bool &&
+             data.dailyReminderHour is int && data.dailyReminderHour >= 0 && data.dailyReminderHour <= 23 &&
+             data.dailyReminderMinute is int && data.dailyReminderMinute >= 0 && data.dailyReminderMinute <= 59 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidHealthRecord(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.recordType in [
+               'MEDICATION',
+               'MED_LOG',
+               'DOCTOR_NOTE',
+               'SOS_CONTACT',
+               'APPOINTMENT',
+               'LAB_REPORT',
+               'CYCLE_ENTRY'
+             ] &&
+             data.dateKey is string && data.dateKey.size() <= 32 &&
+             data.encryptedPayload is string && data.encryptedPayload.size() >= 1 && data.encryptedPayload.size() <= 150000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCaregiverShare(data) {
+      return data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             data.ownerName is string && data.ownerName.size() <= 100 &&
+             data.caregiverEmail is string && data.caregiverEmail.size() >= 3 && data.caregiverEmail.size() <= 120 &&
+             data.caregiverName is string && data.caregiverName.size() >= 1 && data.caregiverName.size() <= 80 &&
+             data.caregiverPhone is string && data.caregiverPhone.size() <= 30 &&
+             data.autoSmsOnMissed is bool &&
+             data.recentHistory is list && data.recentHistory.size() <= 60 &&
+             (data.recentHistory.size() == 0 || data.recentHistory[0] is string) &&
+             data.upcomingAppointments is list && data.upcomingAppointments.size() <= 30 &&
+             (data.upcomingAppointments.size() == 0 || data.upcomingAppointments[0] is string) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /trial_program/{docId} {
+      allow list: if false;
+      allow get: if isSignedIn() && docId == 'founders_10000';
+
+      allow create: if isSignedIn() &&
+                       docId == 'founders_10000' &&
+                       !exists(/databases/$(database)/documents/users/$(request.auth.uid)/vault/config) &&
+                       incoming().keys().hasAll(['claimedCount', 'maxUsers', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['claimedCount', 'maxUsers', 'updatedAt']) &&
+                       incoming().claimedCount == 1 &&
+                       incoming().maxUsers == 10000 &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time;
+
+      allow update: if isSignedIn() &&
+                       docId == 'founders_10000' &&
+                       !exists(/databases/$(database)/documents/users/$(request.auth.uid)/vault/config) &&
+                       existing().claimedCount is int &&
+                       existing().claimedCount < 10000 &&
+                       incoming().maxUsers == 10000 &&
+                       incoming().claimedCount == existing().claimedCount + 1 &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['claimedCount', 'updatedAt']) &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time;
+
+      allow delete: if false;
+    }
+
+    match /users/{userId}/vault/{docId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(docId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(docId) &&
+                       docId == 'config' &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'wrappedKey', 'salt', 'hasCustomPin',
+                         'planType', 'trialStartMillis', 'trialEndMillis', 'founderSlotNumber',
+                         'fontScaleLevel', 'biometricEnabled',
+                         'dailyReminderHour', 'dailyReminderMinute',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'wrappedKey', 'salt', 'hasCustomPin',
+                         'planType', 'trialStartMillis', 'trialEndMillis', 'founderSlotNumber',
+                         'fontScaleLevel', 'biometricEnabled',
+                         'dailyReminderHour', 'dailyReminderMinute',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidVaultConfig(incoming()) &&
+                       (
+                         (incoming().planType == 'TRIAL_3M' && incoming().founderSlotNumber >= 1 && incoming().founderSlotNumber <= 10000) ||
+                         (incoming().planType != 'TRIAL_3M' && incoming().founderSlotNumber == 0)
+                       );
+
+      allow update: if isOwner(userId) &&
+                       isValidId(docId) &&
+                       isValidVaultConfig(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().trialStartMillis == existing().trialStartMillis &&
+                       incoming().trialEndMillis == existing().trialEndMillis &&
+                       incoming().founderSlotNumber == existing().founderSlotNumber &&
+                       (incoming().planType != 'TRIAL_3M' || existing().founderSlotNumber >= 1) &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'planType', 'fontScaleLevel', 'biometricEnabled',
+                           'dailyReminderHour', 'dailyReminderMinute', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'wrappedKey', 'salt', 'hasCustomPin', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if false;
+    }
+
+    match /users/{userId}/health_records/{recordId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(recordId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(recordId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'recordType', 'dateKey', 'encryptedPayload',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'recordType', 'dateKey', 'encryptedPayload',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidHealthRecord(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(recordId) &&
+                       isValidHealthRecord(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().recordType == existing().recordType &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'dateKey', 'encryptedPayload', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(recordId);
+    }
+
+    match /caregiver_shares/{shareId} {
+      allow list: if isSignedIn() && (
+                    existing().ownerUid == request.auth.uid ||
+                    isVerifiedCaregiver(existing().caregiverEmail)
+                  );
+      allow get: if isSignedIn() &&
+                    isValidId(shareId) && (
+                      existing().ownerUid == request.auth.uid ||
+                      isVerifiedCaregiver(existing().caregiverEmail)
+                    );
+
+      allow create: if isSignedIn() &&
+                       isValidId(shareId) &&
+                       incoming().ownerUid == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'ownerUid', 'ownerName', 'caregiverEmail', 'caregiverName',
+                         'caregiverPhone', 'autoSmsOnMissed', 'recentHistory',
+                         'upcomingAppointments', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerUid', 'ownerName', 'caregiverEmail', 'caregiverName',
+                         'caregiverPhone', 'autoSmsOnMissed', 'recentHistory',
+                         'upcomingAppointments', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCaregiverShare(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(shareId) &&
+                       isValidCaregiverShare(incoming()) &&
+                       existing().ownerUid == request.auth.uid &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'caregiverName', 'caregiverPhone', 'autoSmsOnMissed', 'updatedAt'
+                         ]) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'ownerName', 'recentHistory', 'upcomingAppointments', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isSignedIn() &&
+                       isValidId(shareId) &&
+                       existing().ownerUid == request.auth.uid;
+    }
+  }
+}

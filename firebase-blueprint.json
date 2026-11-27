@@ -1,0 +1,244 @@
+{
+  "entities": {
+    "VaultConfig": {
+      "title": "VaultConfig",
+      "description": "User-scoped end-to-end encryption vault metadata, subscription plan, accessibility font scale, and daily reminder settings.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this vault configuration."
+        },
+        "wrappedKey": {
+          "type": "string",
+          "description": "Base64 AES-GCM wrapped 256-bit vault key for encrypted multi-device sync."
+        },
+        "salt": {
+          "type": "string",
+          "description": "Base64 PBKDF2 salt used for Sync PIN key derivation."
+        },
+        "hasCustomPin": {
+          "type": "boolean",
+          "description": "Whether the user configured a custom 6-digit Family Sync PIN."
+        },
+        "planType": {
+          "type": "string",
+          "enum": ["TRIAL_3M", "MONTHLY_500", "ANNUAL_5000"],
+          "description": "CarePulse subscription tier (3-month free trial for first 10,000 users, 500 INR/month, or 5000 INR/year with priority support)."
+        },
+        "trialStartMillis": {
+          "type": "integer",
+          "description": "Epoch millis when the 3-month cardless free trial started (0 if enrolled after 10,000 slots)."
+        },
+        "trialEndMillis": {
+          "type": "integer",
+          "description": "Epoch millis when the 3-month free trial ends."
+        },
+        "founderSlotNumber": {
+          "type": "integer",
+          "description": "Assigned slot (1..10000) in the first 10,000 users free trial program, or 0."
+        },
+        "fontScaleLevel": {
+          "type": "integer",
+          "description": "Adjustable accessibility font scale level: 0 (Standard), 1 (Large), 2 (Extra Large)."
+        },
+        "biometricEnabled": {
+          "type": "boolean",
+          "description": "Whether biometric quick-unlock is enabled on sign-in."
+        },
+        "dailyReminderHour": {
+          "type": "integer",
+          "description": "Hour (0-23) for daily medication adherence reminder notification."
+        },
+        "dailyReminderMinute": {
+          "type": "integer",
+          "description": "Minute (0-59) for daily medication adherence reminder notification."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "wrappedKey",
+        "salt",
+        "hasCustomPin",
+        "planType",
+        "trialStartMillis",
+        "trialEndMillis",
+        "founderSlotNumber",
+        "fontScaleLevel",
+        "biometricEnabled",
+        "dailyReminderHour",
+        "dailyReminderMinute",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TrialProgram": {
+      "title": "TrialProgram",
+      "description": "Global counter tracking the first 10,000 users eligible for the 3-month cardless free trial.",
+      "type": "object",
+      "properties": {
+        "claimedCount": {
+          "type": "integer",
+          "description": "Number of founder 3-month trial slots claimed so far (max 10,000)."
+        },
+        "maxUsers": {
+          "type": "integer",
+          "description": "Maximum number of users in the free trial program (10,000)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["claimedCount", "maxUsers", "updatedAt"]
+    },
+    "HealthRecord": {
+      "title": "HealthRecord",
+      "description": "End-to-end encrypted medical record envelope synced across the user's devices.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this health record."
+        },
+        "recordType": {
+          "type": "string",
+          "enum": [
+            "MEDICATION",
+            "MED_LOG",
+            "DOCTOR_NOTE",
+            "SOS_CONTACT",
+            "APPOINTMENT",
+            "LAB_REPORT",
+            "CYCLE_ENTRY"
+          ],
+          "description": "Type of clinical or wellness record stored in the encrypted payload."
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "ISO date key (YYYY-MM-DD) or empty string for calendar grouping without exposing sensitive medical contents."
+        },
+        "encryptedPayload": {
+          "type": "string",
+          "description": "Base64-encoded AES-256-GCM ciphertext (IV + encrypted JSON + auth tag) containing all sensitive health fields."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "recordType",
+        "dateKey",
+        "encryptedPayload",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CaregiverShare": {
+      "title": "CaregiverShare",
+      "description": "Authorized family caregiver link exposing consented medication history and appointment summaries to a verified family member email.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the senior patient."
+        },
+        "ownerName": {
+          "type": "string",
+          "description": "Display name of the senior patient."
+        },
+        "caregiverEmail": {
+          "type": "string",
+          "description": "Lowercase Google account email of the authorized family caregiver."
+        },
+        "caregiverName": {
+          "type": "string",
+          "description": "Display name of the family caregiver."
+        },
+        "caregiverPhone": {
+          "type": "string",
+          "description": "Phone number for missed-dose SMS alerts."
+        },
+        "autoSmsOnMissed": {
+          "type": "boolean",
+          "description": "Whether to prepare an automated SMS alert to this caregiver when a dose is marked missed."
+        },
+        "recentHistory": {
+          "type": "string",
+          "description": "Array of recent medication history summary lines shared with the caregiver."
+        },
+        "upcomingAppointments": {
+          "type": "string",
+          "description": "Array of upcoming doctor appointment summary lines shared with the caregiver."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp set via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp set via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "ownerUid",
+        "ownerName",
+        "caregiverEmail",
+        "caregiverName",
+        "caregiverPhone",
+        "autoSmsOnMissed",
+        "recentHistory",
+        "upcomingAppointments",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/vault/{docId}": {
+      "schema": {
+        "$ref": "#/entities/VaultConfig"
+      },
+      "description": "Stores user-scoped encryption vault metadata, subscription plan, accessibility font size, and daily reminder settings."
+    },
+    "/users/{userId}/health_records/{recordId}": {
+      "schema": {
+        "$ref": "#/entities/HealthRecord"
+      },
+      "description": "Stores end-to-end encrypted medication schedules, medication history logs, doctor notes, SOS contacts, appointments, lab reports, and cycle entries."
+    },
+    "/caregiver_shares/{shareId}": {
+      "schema": {
+        "$ref": "#/entities/CaregiverShare"
+      },
+      "description": "Authorized family caregiver links sharing consented medication history and appointment schedules."
+    },
+    "/trial_program/{docId}": {
+      "schema": {
+        "$ref": "#/entities/TrialProgram"
+      },
+      "description": "Tracks the first 10,000 users granted the 3-month cardless free trial."
+    }
+  }
+}
