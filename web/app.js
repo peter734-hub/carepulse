@@ -32,7 +32,11 @@ import {
   createCaregiverShare,
   updateCaregiverShareSettings,
   syncCaregiverSummary,
-  deleteCaregiverShare
+  deleteCaregiverShare,
+  FIREBASE_CONFIG,
+  IS_CUSTOM_FIREBASE,
+  saveCustomFirebaseSettings,
+  clearCustomFirebaseSettings
 } from "./firebase-client.js";
 
 // --- CONSTANTS & CATALOGS ---
@@ -2636,16 +2640,118 @@ function wireStaticEvents() {
     }
   });
 
+  let lastBlockedHost = window.location.hostname || "your-site.vercel.app";
+
   $("btn-google-signin").addEventListener("click", async () => {
     $("auth-error-box").hidden = true;
+    $("auth-domain-helper").hidden = true;
     const res = await signInWithGoogle();
-    if (!res.ok && res.message) {
-      $("auth-error-box").textContent = res.message;
-      $("auth-error-box").hidden = false;
+    if (!res.ok) {
+      if (res.code === "auth/unauthorized-domain") {
+        lastBlockedHost = res.host || lastBlockedHost;
+        $("domain-helper-text").textContent =
+          `To enable Google Cloud Sync on "${lastBlockedHost}", add this domain once in Firebase Console → Authentication → Settings → Authorized domains, then click Sign in again.`;
+        $("link-firebase-domains").href =
+          `https://console.firebase.google.com/project/${encodeURIComponent(
+            res.projectId || FIREBASE_CONFIG.projectId
+          )}/authentication/settings`;
+        $("btn-copy-domain").textContent = `Copy "${lastBlockedHost}"`;
+        $("auth-domain-helper").hidden = false;
+      } else if (res.message) {
+        $("auth-error-box").textContent = res.message;
+        $("auth-error-box").hidden = false;
+      }
     }
   });
 
+  $("btn-copy-domain").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(lastBlockedHost);
+      $("btn-copy-domain").textContent = "Copied!";
+    } catch {
+      $("btn-copy-domain").textContent = lastBlockedHost;
+    }
+  });
+
+  $("btn-helper-use-now").addEventListener("click", () => enterDemoMode());
   $("btn-offline-demo").addEventListener("click", () => enterDemoMode());
+
+  $("btn-custom-firebase").addEventListener("click", () => {
+    const apiKeyIn = el("input", { type: "text", placeholder: "AIzaSy...", required: true });
+    const authDomainIn = el("input", {
+      type: "text",
+      placeholder: "your-project.firebaseapp.com",
+      required: true
+    });
+    const projectIdIn = el("input", { type: "text", placeholder: "your-project-id", required: true });
+    const appIdIn = el("input", { type: "text", placeholder: "1:123456:web:abcdef" });
+    const dbIdIn = el("input", { type: "text", value: "(default)", placeholder: "(default)" });
+
+    const form = el(
+      "form",
+      {
+        className: "stack-md",
+        onSubmit: (e) => {
+          e.preventDefault();
+          if (!apiKeyIn.value.trim() || !authDomainIn.value.trim() || !projectIdIn.value.trim()) {
+            return;
+          }
+          saveCustomFirebaseSettings({
+            apiKey: apiKeyIn.value.trim(),
+            authDomain: authDomainIn.value.trim(),
+            projectId: projectIdIn.value.trim(),
+            appId: appIdIn.value.trim(),
+            databaseId: dbIdIn.value.trim() || "(default)"
+          });
+          window.location.reload();
+        }
+      },
+      [
+        el("p", {
+          className: "muted-text",
+          textContent:
+            "If you do not have Firebase Console access to the default project, paste your own Firebase Web App settings here and authorize your Vercel domain there."
+        }),
+        el("label", { className: "field-group" }, [el("span", { textContent: "apiKey" }), apiKeyIn]),
+        el("label", { className: "field-group" }, [
+          el("span", { textContent: "authDomain" }),
+          authDomainIn
+        ]),
+        el("label", { className: "field-group" }, [
+          el("span", { textContent: "projectId" }),
+          projectIdIn
+        ]),
+        el("label", { className: "field-group" }, [
+          el("span", { textContent: "appId (Optional)" }),
+          appIdIn
+        ]),
+        el("label", { className: "field-group" }, [
+          el("span", { textContent: "Firestore Database ID" }),
+          dbIdIn
+        ]),
+        el("div", { className: "row-wrap" }, [
+          el("button", {
+            type: "submit",
+            className: "btn btn-primary btn-lg",
+            style: "flex:1;",
+            textContent: "Save & Reload"
+          }),
+          IS_CUSTOM_FIREBASE
+            ? el("button", {
+                type: "button",
+                className: "btn btn-outline",
+                textContent: "Reset Default",
+                onClick: () => {
+                  clearCustomFirebaseSettings();
+                  window.location.reload();
+                }
+              })
+            : null
+        ])
+      ]
+    );
+    openModal("Connect Custom Firebase Project", form);
+  });
 
   $("vault-setup-form").addEventListener("submit", async (e) => {
     e.preventDefault();

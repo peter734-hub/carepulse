@@ -22,7 +22,7 @@ import {
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
 
-export const FIREBASE_CONFIG = {
+export const DEFAULT_FIREBASE_CONFIG = {
   apiKey: "AIzaSyC6A2JkoqsZM-WuC-MWQj71zo-ve8J8tMY",
   authDomain: "gen-lang-client-0519044466.firebaseapp.com",
   projectId: "gen-lang-client-0519044466",
@@ -31,12 +31,60 @@ export const FIREBASE_CONFIG = {
   appId: "1:362876731963:web:carepulse"
 };
 
-export const FIRESTORE_DATABASE_ID =
+export const DEFAULT_DATABASE_ID =
   "ai-studio-android-carepuls-290dbfff-e3a6-4ae6-bf1c-360f2797ef74";
+
+const CUSTOM_CFG_KEY = "carepulse_custom_firebase_config_v1";
+
+export function loadActiveFirebaseSettings() {
+  try {
+    const raw = localStorage.getItem(CUSTOM_CFG_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.apiKey && parsed?.authDomain && parsed?.projectId) {
+        return {
+          isCustom: true,
+          config: {
+            apiKey: String(parsed.apiKey).trim(),
+            authDomain: String(parsed.authDomain).trim(),
+            projectId: String(parsed.projectId).trim(),
+            storageBucket: String(parsed.storageBucket || `${parsed.projectId}.firebasestorage.app`).trim(),
+            messagingSenderId: String(parsed.messagingSenderId || "").trim(),
+            appId: String(parsed.appId || `1:000000:web:${parsed.projectId}`).trim()
+          },
+          databaseId: String(parsed.databaseId || "(default)").trim() || "(default)"
+        };
+      }
+    }
+  } catch {
+    // Ignore malformed local override
+  }
+  return {
+    isCustom: false,
+    config: DEFAULT_FIREBASE_CONFIG,
+    databaseId: DEFAULT_DATABASE_ID
+  };
+}
+
+export function saveCustomFirebaseSettings(cfg) {
+  localStorage.setItem(CUSTOM_CFG_KEY, JSON.stringify(cfg));
+}
+
+export function clearCustomFirebaseSettings() {
+  localStorage.removeItem(CUSTOM_CFG_KEY);
+}
+
+const activeSettings = loadActiveFirebaseSettings();
+export const FIREBASE_CONFIG = activeSettings.config;
+export const FIRESTORE_DATABASE_ID = activeSettings.databaseId;
+export const IS_CUSTOM_FIREBASE = activeSettings.isCustom;
 
 const app = initializeApp(FIREBASE_CONFIG);
 export const auth = getAuth(app);
-export const db = initializeFirestore(app, {}, FIRESTORE_DATABASE_ID);
+export const db =
+  FIRESTORE_DATABASE_ID === "(default)"
+    ? initializeFirestore(app, {})
+    : initializeFirestore(app, {}, FIRESTORE_DATABASE_ID);
 
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: "select_account" });
@@ -68,8 +116,9 @@ export async function signInWithGoogle() {
       return {
         ok: false,
         code,
-        message:
-          `Google Sign-In is blocked on "${host}" until you add "${host}" under Firebase Console -> Authentication -> Settings -> Authorized domains. You can also try Offline Preview below.`
+        host,
+        projectId: FIREBASE_CONFIG.projectId,
+        message: `Google Sign-In requires "${host}" in Firebase Authorized Domains.`
       };
     }
     if (code === "auth/popup-closed-by-user") {

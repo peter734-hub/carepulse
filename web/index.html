@@ -54,13 +54,41 @@
 
         <div id="auth-error-box" class="alert-banner alert-danger" role="alert" hidden></div>
 
+        <div id="auth-domain-helper" class="domain-helper-card" role="region" aria-label="Cloud sign-in setup" hidden>
+          <div class="row-wrap" style="justify-content: space-between">
+            <strong>One-Time Cloud Setup for This Website</strong>
+            <span class="pill-badge badge-warning">Domain Approval Needed</span>
+          </div>
+          <p id="domain-helper-text" class="muted-text"></p>
+          <div class="row-wrap">
+            <button id="btn-copy-domain" type="button" class="btn btn-outline btn-compact">
+              Copy Domain
+            </button>
+            <a
+              id="link-firebase-domains"
+              href="https://console.firebase.google.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-secondary btn-compact"
+            >
+              Open Firebase Authorized Domains ↗
+            </a>
+          </div>
+          <button id="btn-helper-use-now" type="button" class="btn btn-success btn-lg">
+            Continue Now (Save in This Browser)
+          </button>
+          <button id="btn-custom-firebase" type="button" class="btn btn-ghost btn-compact">
+            Or connect your own Firebase project config
+          </button>
+        </div>
+
         <div class="auth-actions">
           <button id="btn-google-signin" type="button" class="btn btn-primary btn-xl">
             <span aria-hidden="true">G</span>
             <span>Sign in with Google &amp; Cloud Sync</span>
           </button>
           <button id="btn-offline-demo" type="button" class="btn btn-secondary btn-lg">
-            Try Offline Preview (This Browser Only)
+            Use App Now (Save in This Browser)
           </button>
         </div>
 
